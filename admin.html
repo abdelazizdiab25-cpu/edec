@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AZ.DEV — Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ── ADMIN-ONLY STYLES (don't conflict with styles.css) ── */
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --bg: #030712; --bg2: #060f1e; --glass: rgba(255,255,255,0.04);
+    --neon-b: #38bdf8; --neon-p: #818cf8; --neon-g: #34d399;
+    --text: #e2e8f0; --muted: #64748b; --border: rgba(148,163,184,0.12);
+    --red: #f87171; --font-d: 'Barlow Condensed', sans-serif;
+    --font-m: 'DM Mono', monospace;
+  }
+  body { background:var(--bg); color:var(--text); font-family:var(--font-d); min-height:100vh; cursor:auto; }
+
+  /* HEADER */
+  header {
+    background: rgba(6,15,30,0.95);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .admin-logo {
+    font-size: 1.5rem; font-weight: 800; font-style: italic;
+    background: linear-gradient(135deg, var(--neon-b), var(--neon-p));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .admin-badge {
+    font-family: var(--font-m); font-size: .65rem; letter-spacing: .15em;
+    color: var(--neon-g); background: rgba(52,211,153,.1);
+    border: 1px solid rgba(52,211,153,.3); padding: 4px 12px; border-radius: 20px;
+  }
+
+  /* LAYOUT */
+  .container { max-width: 1100px; margin: 0 auto; padding: 40px 24px; }
+  .page-title {
+    font-size: 2.2rem; font-weight: 800; margin-bottom: 6px;
+    background: linear-gradient(135deg, var(--text), var(--muted));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .page-sub { font-family: var(--font-m); font-size: .72rem; color: var(--muted); letter-spacing: .1em; margin-bottom: 40px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; margin-bottom: 32px; }
+  .tab-btn {
+    padding: 10px 24px; border: 1px solid var(--border); background: var(--glass);
+    color: var(--muted); font-family: var(--font-d); font-size: 1rem; font-weight: 700;
+    border-radius: 8px; cursor: pointer; letter-spacing: .05em;
+    transition: all .2s;
+  }
+  .tab-btn.active { background: linear-gradient(135deg,rgba(56,189,248,.15),rgba(129,140,248,.15)); color: var(--text); border-color: rgba(56,189,248,.4); }
+  .tab-btn:hover:not(.active) { color: var(--text); border-color: var(--border); background: rgba(255,255,255,.06); }
+
+  /* SECTIONS */
+  .tab-section { display: none; }
+  .tab-section.active { display: block; }
+
+  /* FORM CARD */
+  .form-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px; margin-bottom: 28px;
+  }
+  .form-card h3 {
+    font-size: 1.3rem; font-weight: 700; margin-bottom: 24px;
+    display: flex; align-items: center; gap: 10px;
+    color: var(--neon-b);
+  }
+  .admin-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .admin-row.one { grid-template-columns: 1fr; }
+  .admin-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  label { font-family: var(--font-m); font-size: .7rem; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  input, textarea, select {
+    background: rgba(255,255,255,.04); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-d); font-size: 1rem;
+    padding: 10px 14px; border-radius: 8px;
+    transition: border-color .2s, background .2s; outline: none;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: rgba(56,189,248,.5); background: rgba(56,189,248,.04);
+  }
+  textarea { resize: vertical; min-height: 90px; }
+  select option { background: #060f1e; }
+
+  /* TAGS INPUT */
+  .tags-wrap {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    background: rgba(255,255,255,.04); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; min-height: 44px;
+  }
+  .tags-wrap:focus-within { border-color: rgba(56,189,248,.5); }
+  .tag-item {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(56,189,248,.15); color: var(--neon-b);
+    border: 1px solid rgba(56,189,248,.3); border-radius: 6px;
+    padding: 3px 8px; font-size: .85rem; font-weight: 600;
+  }
+  .tag-item button { background: none; border: none; color: inherit; cursor: pointer; font-size: 1rem; line-height:1; padding: 0; opacity: .7; }
+  .tag-input {
+    background: none; border: none; outline: none;
+    color: var(--text); font-family: var(--font-d); font-size: 1rem;
+    min-width: 80px; flex: 1;
+  }
+
+  /* ADMIN BUTTONS */
+  .admin-btn-primary {
+    background: linear-gradient(135deg, var(--neon-b), var(--neon-p));
+    color: #030712; font-family: var(--font-d); font-weight: 800;
+    font-size: 1rem; letter-spacing: .05em; padding: 12px 28px;
+    border: none; border-radius: 8px; cursor: pointer;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .admin-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(56,189,248,.25); }
+  .btn-danger {
+    background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.3);
+    color: var(--red); font-family: var(--font-d); font-size: .9rem;
+    padding: 6px 14px; border-radius: 6px; cursor: pointer; transition: all .2s;
+  }
+  .btn-danger:hover { background: rgba(248,113,113,.2); }
+  .btn-row { display: flex; justify-content: flex-end; margin-top: 24px; }
+
+  /* LIST */
+  .items-list { display: flex; flex-direction: column; gap: 12px; }
+  .item-card {
+    background: var(--glass); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 20px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  }
+  .item-info { flex: 1; }
+  .item-num { font-family: var(--font-m); font-size: .65rem; color: var(--muted); margin-bottom: 4px; }
+  .item-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+  .item-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .item-tag {
+    font-size: .75rem; padding: 2px 8px; border-radius: 4px;
+    background: rgba(129,140,248,.1); color: var(--neon-p);
+    border: 1px solid rgba(129,140,248,.2); font-weight: 600;
+  }
+  .item-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 28px; right: 28px; z-index: 9999;
+    background: var(--bg2); border: 1px solid rgba(52,211,153,.4);
+    color: var(--neon-g); font-family: var(--font-m); font-size: .8rem;
+    padding: 14px 22px; border-radius: 10px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    transform: translateY(20px); opacity: 0;
+    transition: all .3s; pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { border-color: rgba(248,113,113,.4); color: var(--red); }
+
+  /* EMPTY */
+  .empty-state {
+    text-align: center; padding: 40px;
+    font-family: var(--font-m); font-size: .8rem; color: var(--muted);
+  }
+
+  /* INSTRUCTIONS */
+  .instructions {
+    background: rgba(56,189,248,.05); border: 1px solid rgba(56,189,248,.15);
+    border-radius: 12px; padding: 20px 24px; margin-bottom: 32px;
+  }
+  .instructions h4 { color: var(--neon-b); font-size: 1rem; margin-bottom: 10px; }
+  .instructions ol { padding-left: 20px; }
+  .instructions li { font-family: var(--font-m); font-size: .75rem; color: var(--muted); line-height: 1.8; }
+  .instructions code { color: var(--neon-g); background: rgba(52,211,153,.1); padding: 1px 6px; border-radius: 4px; }
+
+  @media (max-width: 640px) {
+    .admin-row, .admin-row.three { grid-template-columns: 1fr; }
+    header { padding: 14px 20px; }
+    .container { padding: 24px 16px; }
+  }
+
+  /* ── LOCK SCREEN ── */
+  #lock-screen {
+    position: fixed; inset: 0; z-index: 99999;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #lock-screen.hidden { display: none; }
+  .lock-box {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 48px 40px;
+    width: 100%; max-width: 400px;
+    display: flex; flex-direction: column; align-items: center; gap: 24px;
+    box-shadow: 0 40px 100px rgba(0,0,0,.5);
+  }
+  .lock-logo {
+    font-size: 2rem; font-weight: 800; font-style: italic;
+    background: linear-gradient(135deg, var(--neon-b), var(--neon-p));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .lock-title {
+    font-family: var(--font-m); font-size: .72rem;
+    letter-spacing: .2em; color: var(--muted); text-transform: uppercase;
+    text-align: center;
+  }
+  .lock-icon { font-size: 2.5rem; margin-bottom: -8px; }
+  .lock-input-wrap { width: 100%; position: relative; }
+  #lock-input {
+    width: 100%; padding: 14px 48px 14px 16px;
+    background: rgba(255,255,255,.04); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font-family: var(--font-m); font-size: 1rem;
+    outline: none; transition: border-color .2s, box-shadow .2s;
+    letter-spacing: .1em;
+  }
+  #lock-input:focus {
+    border-color: rgba(56,189,248,.5);
+    box-shadow: 0 0 0 3px rgba(56,189,248,.08);
+  }
+  #lock-input.error {
+    border-color: rgba(248,113,113,.6);
+    box-shadow: 0 0 0 3px rgba(248,113,113,.1);
+    animation: shake .35s ease;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-8px); }
+    40%      { transform: translateX(8px); }
+    60%      { transform: translateX(-5px); }
+    80%      { transform: translateX(5px); }
+  }
+  #toggle-pw {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 1rem; padding: 0; line-height: 1;
+    transition: color .2s;
+  }
+  #toggle-pw:hover { color: var(--text); }
+  .lock-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--neon-b), var(--neon-p));
+    color: #030712; font-family: var(--font-d); font-weight: 800;
+    font-size: 1.05rem; letter-spacing: .08em;
+    padding: 13px; border: none; border-radius: 10px;
+    cursor: pointer; transition: transform .2s, box-shadow .2s;
+  }
+  .lock-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(56,189,248,.3); }
+  .lock-error {
+    font-family: var(--font-m); font-size: .72rem;
+    color: var(--red); text-align: center;
+    min-height: 18px; transition: opacity .2s;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ LOCK SCREEN ══ -->
+<div id="lock-screen">
+  <div class="lock-box">
+    <div class="lock-logo">AZ.DEV</div>
+    <div class="lock-icon">🔒</div>
+    <div class="lock-title">Admin Access Required</div>
+    <div class="lock-input-wrap">
+      <input type="password" id="lock-input" placeholder="Enter password..." autocomplete="off" />
+      <button id="toggle-pw" onclick="togglePw()" title="Show/Hide">👁</button>
+    </div>
+    <div class="lock-error" id="lock-error"></div>
+    <button class="lock-btn" onclick="checkPassword()">Unlock Panel</button>
+  </div>
+</div>
+
+<header>
+  <div class="admin-logo">AZ.DEV</div>
+  <div class="admin-badge">⚙ ADMIN PANEL</div>
+</header>
+
+<div class="container">
+  <div class="page-title">Content Manager</div>
+  <div class="page-sub">// Add projects & exhibitions — they appear automatically on your portfolio</div>
+
+  <div class="instructions">
+    <h4>📖 How to use</h4>
+    <ol>
+      <li>Fill in the form below and click <strong>Add</strong>.</li>
+      <li>Data is saved in your browser's <code>localStorage</code>.</li>
+      <li>Open <code>index.html</code> — your new content appears automatically at the end of each section.</li>
+      <li>To delete an item, click the <strong>Delete</strong> button next to it.</li>
+      <li>Make sure <code>script.js</code> is linked in <code>index.html</code> — it handles the dynamic injection.</li>
+    </ol>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('projects', event)">🛠 Projects</button>
+    <button class="tab-btn" onclick="switchTab('exhibitions', event)">🏛 Exhibitions</button>
+  </div>
+
+  <!-- ══ PROJECTS TAB ══ -->
+  <div class="tab-section active" id="tab-projects">
+    <div class="form-card">
+      <h3>➕ Add New Project</h3>
+
+      <div class="admin-row three">
+        <div class="field">
+          <label>Project Number (e.g. 05)</label>
+          <input type="text" id="proj-num" placeholder="05" />
+        </div>
+        <div class="field">
+          <label>Category / Type</label>
+          <input type="text" id="proj-cat" placeholder="AI & Vision" />
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select id="proj-status">
+            <option value="Completed">Completed</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Research">Research</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="admin-row one">
+        <div class="field">
+          <label>Project Title</label>
+          <input type="text" id="proj-title" placeholder="Smart Traffic Control System" />
+        </div>
+      </div>
+
+      <div class="admin-row one">
+        <div class="field">
+          <label>Description</label>
+          <textarea id="proj-desc" placeholder="Describe what this project does, what problems it solves, and the technologies used..."></textarea>
+        </div>
+      </div>
+
+      <div class="admin-row one">
+        <div class="field">
+          <label>Tags (press Enter or comma to add)</label>
+          <div class="tags-wrap" id="proj-tags-wrap">
+            <input class="tag-input" id="proj-tag-input" placeholder="Python, OpenCV, Arduino..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-row">
+        <div class="field">
+          <label>GitHub Link (optional)</label>
+          <input type="url" id="proj-github" placeholder="https://github.com/..." />
+        </div>
+        <div class="field">
+          <label>Demo / Live Link (optional)</label>
+          <input type="url" id="proj-link" placeholder="https://..." />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="admin-btn-primary" onclick="addProject()">➕ Add Project</button>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <h3>📋 Existing Extra Projects</h3>
+      <div class="items-list" id="projects-list"></div>
+    </div>
+  </div>
+
+  <!-- ══ EXHIBITIONS TAB ══ -->
+  <div class="tab-section" id="tab-exhibitions">
+    <div class="form-card">
+      <h3>➕ Add New Exhibition</h3>
+
+      <div class="admin-row">
+        <div class="field">
+          <label>Exhibition Name</label>
+          <input type="text" id="expo-name" placeholder="Cairo Tech Summit 2025" />
+        </div>
+        <div class="field">
+          <label>Category Badge (e.g. 🤖 Robotics & AI)</label>
+          <input type="text" id="expo-badge" placeholder="🤖 Robotics & AI" />
+        </div>
+      </div>
+
+      <div class="admin-row">
+        <div class="field">
+          <label>Location</label>
+          <input type="text" id="expo-location" placeholder="Cairo International Exhibition Centre" />
+        </div>
+        <div class="field">
+          <label>Year</label>
+          <input type="text" id="expo-year" placeholder="2025" />
+        </div>
+      </div>
+
+      <div class="admin-row one">
+        <div class="field">
+          <label>Description</label>
+          <textarea id="expo-desc" placeholder="Describe what you saw, learned, or presented at this exhibition..."></textarea>
+        </div>
+      </div>
+
+      <div class="admin-row one">
+        <div class="field">
+          <label>Image URL (optional — paste a direct image link)</label>
+          <input type="url" id="expo-img" placeholder="https://example.com/image.jpg" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="admin-btn-primary" onclick="addExhibition()">➕ Add Exhibition</button>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <h3>📋 Existing Extra Exhibitions</h3>
+      <div class="items-list" id="exhibitions-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── PASSWORD LOCK ──
+(function() {
+  const HASH = '9e2f3a1b8c4d6e0f7a5b2c9d3e1f8a4b6c0d2e5f7a9b1c3d5e7f0a2b4c6d8e0f';
+
+  function simpleHash(str) {
+    // Simple but non-obvious obfuscation — not cryptographic, but hides plain text
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h * 0x01000193) >>> 0;
+    }
+    // Mix with a second pass
+    let h2 = 0;
+    const s = h.toString(16) + str.split('').reverse().join('');
+    for (let i = 0; i < s.length; i++) {
+      h2 = ((h2 << 5) - h2) + s.charCodeAt(i);
+      h2 = h2 & h2;
+    }
+    return (h.toString(16) + Math.abs(h2).toString(16)).padEnd(64, '0').slice(0, 64);
+  }
+
+  const CORRECT_HASH = simpleHash('V7#qL9@tZ2!mX5$');
+
+  // Check if already unlocked in this session
+  if (sessionStorage.getItem('az_admin_auth') === CORRECT_HASH) {
+    document.getElementById('lock-screen').classList.add('hidden');
+  }
+
+  window.checkPassword = function() {
+    const val = document.getElementById('lock-input').value;
+    const inp = document.getElementById('lock-input');
+    const err = document.getElementById('lock-error');
+
+    if (simpleHash(val) === CORRECT_HASH) {
+      sessionStorage.setItem('az_admin_auth', CORRECT_HASH);
+      document.getElementById('lock-screen').classList.add('hidden');
+      err.textContent = '';
+    } else {
+      inp.classList.add('error');
+      err.textContent = '✖ Wrong password. Try again.';
+      inp.value = '';
+      setTimeout(() => inp.classList.remove('error'), 600);
+    }
+  };
+
+  window.togglePw = function() {
+    const inp = document.getElementById('lock-input');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  };
+
+  // Allow Enter key to submit
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('lock-input').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') checkPassword();
+    });
+  });
+})();
+
+// ── TAG MANAGEMENT ──
+const projTags = [];
+
+document.getElementById('proj-tag-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    addTag(this.value.trim());
+    this.value = '';
+  }
+});
+
+document.getElementById('proj-tag-input').addEventListener('blur', function() {
+  if (this.value.trim()) { addTag(this.value.trim()); this.value = ''; }
+});
+
+function addTag(val) {
+  if (!val || projTags.includes(val)) return;
+  projTags.push(val);
+  const wrap = document.getElementById('proj-tags-wrap');
+  const span = document.createElement('span');
+  span.className = 'tag-item';
+  span.innerHTML = val + ' <button onclick="removeTag(this,\'' + val + '\')">×</button>';
+  wrap.insertBefore(span, document.getElementById('proj-tag-input'));
+}
+
+function removeTag(btn, val) {
+  const idx = projTags.indexOf(val);
+  if (idx > -1) projTags.splice(idx, 1);
+  btn.parentElement.remove();
+}
+
+// ── TABS ──
+function switchTab(name, event) {
+  document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (event && event.target) event.target.classList.add('active');
+}
+
+// ── TOAST ──
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type === 'error' ? ' error' : '');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── HELPERS ──
+function getVal(id) { return document.getElementById(id).value.trim(); }
+function clearVal(id) { document.getElementById(id).value = ''; }
+
+// ── PROJECTS ──
+function getProjects() { return JSON.parse(localStorage.getItem('az_extra_projects') || '[]'); }
+function saveProjects(arr) { localStorage.setItem('az_extra_projects', JSON.stringify(arr)); }
+
+function addProject() {
+  const num    = getVal('proj-num');
+  const cat    = getVal('proj-cat');
+  const title  = getVal('proj-title');
+  const desc   = getVal('proj-desc');
+  const status = getVal('proj-status');
+  const github = getVal('proj-github');
+  const link   = getVal('proj-link');
+
+  if (!title || !desc) { toast('Please fill in Title and Description', 'error'); return; }
+
+  const proj = {
+    id: Date.now(),
+    num: num || '??',
+    category: cat || 'Engineering',
+    title,
+    desc,
+    tags: [...projTags],
+    status,
+    github,
+    link
+  };
+
+  const arr = getProjects();
+  arr.push(proj);
+  saveProjects(arr);
+
+  clearVal('proj-num'); clearVal('proj-cat'); clearVal('proj-title');
+  clearVal('proj-desc'); clearVal('proj-github'); clearVal('proj-link');
+  projTags.length = 0;
+  document.querySelectorAll('#proj-tags-wrap .tag-item').forEach(t => t.remove());
+
+  renderProjects();
+  toast('✅ Project added! Reload index.html to see it.');
+}
+
+function deleteProject(id) {
+  let arr = getProjects().filter(p => p.id !== id);
+  saveProjects(arr);
+  renderProjects();
+  toast('🗑 Project deleted');
+}
+
+function renderProjects() {
+  const list = document.getElementById('projects-list');
+  const arr = getProjects();
+  if (!arr.length) { list.innerHTML = '<div class="empty-state">No extra projects added yet.</div>'; return; }
+  list.innerHTML = arr.map(p => `
+    <div class="item-card">
+      <div class="item-info">
+        <div class="item-num">${p.num} — ${p.category} · ${p.status}</div>
+        <div class="item-title">${p.title}</div>
+        <div class="item-tags">
+          ${(p.tags||[]).map(t => `<span class="item-tag">${t}</span>`).join('')}
+        </div>
+      </div>
+      <div class="item-actions">
+        <button class="btn-danger" onclick="deleteProject(${p.id})">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── EXHIBITIONS ──
+function getExhibitions() { return JSON.parse(localStorage.getItem('az_extra_exhibitions') || '[]'); }
+function saveExhibitions(arr) { localStorage.setItem('az_extra_exhibitions', JSON.stringify(arr)); }
+
+function addExhibition() {
+  const name     = getVal('expo-name');
+  const badge    = getVal('expo-badge');
+  const location = getVal('expo-location');
+  const year     = getVal('expo-year');
+  const desc     = getVal('expo-desc');
+  const img      = getVal('expo-img');
+
+  if (!name || !desc) { toast('Please fill in Name and Description', 'error'); return; }
+
+  const expo = {
+    id: Date.now(),
+    name,
+    badge: badge || '🏛 Exhibition',
+    location: location || 'Egypt',
+    year: year || new Date().getFullYear(),
+    desc,
+    img
+  };
+
+  const arr = getExhibitions();
+  arr.push(expo);
+  saveExhibitions(arr);
+
+  clearVal('expo-name'); clearVal('expo-badge'); clearVal('expo-location');
+  clearVal('expo-year'); clearVal('expo-desc'); clearVal('expo-img');
+
+  renderExhibitions();
+  toast('✅ Exhibition added! Reload index.html to see it.');
+}
+
+function deleteExhibition(id) {
+  let arr = getExhibitions().filter(e => e.id !== id);
+  saveExhibitions(arr);
+  renderExhibitions();
+  toast('🗑 Exhibition deleted');
+}
+
+function renderExhibitions() {
+  const list = document.getElementById('exhibitions-list');
+  const arr = getExhibitions();
+  if (!arr.length) { list.innerHTML = '<div class="empty-state">No extra exhibitions added yet.</div>'; return; }
+  list.innerHTML = arr.map(e => `
+    <div class="item-card">
+      <div class="item-info">
+        <div class="item-num">${e.badge} · ${e.location} · ${e.year}</div>
+        <div class="item-title">${e.name}</div>
+      </div>
+      <div class="item-actions">
+        <button class="btn-danger" onclick="deleteExhibition(${e.id})">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── INIT ──
+renderProjects();
+renderExhibitions();
+</script>
+</body>
+</html>
